@@ -11,6 +11,7 @@ warnings.filterwarnings("ignore")
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import accuracy_score, classification_report
+from training_utils import select_threshold
 
 import tensorflow as tf
 from tensorflow.keras.models import Sequential
@@ -47,11 +48,19 @@ seed = chosen_seed
 np.random.seed(seed)
 tf.random.set_seed(seed)
 
-X_train, X_test, y_train, y_test = train_test_split(
+X_train_val, X_test, y_train_val, y_test = train_test_split(
     X,
     y,
     test_size=0.20,
     stratify=y,  # type: ignore
+    random_state=seed
+)
+
+X_train, X_val, y_train, y_val = train_test_split(
+    X_train_val,
+    y_train_val,
+    test_size=0.25,
+    stratify=y_train_val,  # type: ignore
     random_state=seed
 )
 
@@ -61,6 +70,7 @@ X_train, X_test, y_train, y_test = train_test_split(
 scaler = StandardScaler()
 
 X_train = scaler.fit_transform(X_train)
+X_val = scaler.transform(X_val)
 X_test = scaler.transform(X_test)
 
 # ==========================================
@@ -106,7 +116,7 @@ print(f"\nTraining with Seed {seed}...\n")
 model.fit(
     X_train,
     y_train,
-    validation_split=0.20,
+    validation_data=(X_val, y_val),
     epochs=300,
     batch_size=8,
     verbose=1,
@@ -114,29 +124,21 @@ model.fit(
 )
 
 # ==========================================
-# PREDICT & FIND BEST THRESHOLD
+# SELECT THRESHOLD ON VALIDATION DATA
 # ==========================================
-probs = model.predict(X_test, verbose=0)
+val_probs = model.predict(X_val, verbose=0).reshape(-1)
+best_th, val_accuracy = select_threshold(y_val, val_probs)
 
-best_acc = 0
-best_pred = None
-best_th = 0.5
-
-for th in np.arange(0.35, 0.66, 0.01):
-    pred = (probs >= th).astype(int)
-    acc = accuracy_score(y_test, pred) * 100
-    if acc > best_acc:
-        best_acc = acc
-        best_pred = pred
-        best_th = th
-
-acc = best_acc
-pred = best_pred
+# Keep the test split untouched until final evaluation.
+test_probs = model.predict(X_test, verbose=0).reshape(-1)
+pred = (test_probs >= best_th).astype(int)
+test_accuracy = accuracy_score(y_test, pred) * 100
 
 # ==========================================
 # FINAL RESULT
 # ==========================================
-print(f"\n✓ Final Accuracy: {round(acc, 2)}%")
+print(f"\n✓ Validation Accuracy at selected threshold: {round(val_accuracy * 100, 2)}%")
+print(f"✓ Untouched Test Accuracy: {round(test_accuracy, 2)}%")
 print(f"✓ Seed: {seed}")
 print(f"✓ Threshold: {best_th:.2f}")
 print()
