@@ -39,6 +39,12 @@ model = load_model("models/heart_model.h5")
 with open("models/scaler.pkl", "rb") as f:
     scaler = pickle.load(f)
 
+with open("models/prediction_threshold.txt", "r", encoding="utf-8") as f:
+    PREDICTION_THRESHOLD = float(f.read())
+
+if not 0.0 <= PREDICTION_THRESHOLD <= 1.0:
+    raise ValueError("Prediction threshold must be between 0 and 1.")
+
 FEATURES = [
     "age", "sex", "cp", "trestbps", "chol", "fbs",
     "restecg", "thalach", "exang", "oldpeak",
@@ -290,7 +296,7 @@ def predict():
 
     prob = float(model.predict(arr, verbose=0)[0][0])
 
-    pred = 1 if prob >= 0.45 else 0
+    pred = 1 if prob >= PREDICTION_THRESHOLD else 0
 
     result = "Risk" if pred == 1 else "Safe"
 

@@ -64,7 +64,7 @@ The app expects 13 values, in this order:
 
 `age`, `sex`, `cp`, `trestbps`, `chol`, `fbs`, `restecg`, `thalach`, `exang`, `oldpeak`, `slope`, `ca`, `thal`
 
-Use the form’s labels and choices when entering encoded categorical values. The model applies the included `StandardScaler` before prediction. The result threshold is defined in `app.py`; the displayed confidence is a model score, not a clinically validated probability.
+Use the form’s labels and choices when entering encoded categorical values. The model applies the included `StandardScaler` before prediction. The app reads its classification threshold from `models/prediction_threshold.txt`; the displayed confidence is a model score, not a clinically validated probability.
 
 The training script reads:
 
@@ -78,8 +78,10 @@ To retrain the model from the repository root:
 python train_model.py
 ```
 
-This writes updated model artifacts under `models/`. Retraining is optional; the committed model and scaler are used for normal app startup.
-The training script selects its classification threshold using a validation split and reports final metrics on a separate, untouched test split.
+This writes updated model artifacts under `models/`. Retraining is optional; the committed model, scaler, and threshold are used for normal app startup.
+The training script selects its classification threshold using a validation split, saves it alongside the model, and reports final metrics on a separate, untouched test split.
+
+Latest deterministic retraining (seed 8; 303 rows; 61 held-out test rows) achieved **83.61% test accuracy** at the validation-selected threshold of **0.48** (88.52% validation accuracy). This is a result from one dataset split, not a clinically validated performance claim.
 
 ## Tests
 
@@ -99,7 +101,7 @@ GitHub Actions runs this test suite on pushes and pull requests.
 ├── app.py              # Flask routes and prediction/report logic
 ├── database.py         # SQLite initialization and schema updates
 ├── dataset/            # Training data
-├── models/             # Trained Keras model and fitted scaler
+├── models/             # Trained model, fitted scaler, and prediction threshold
 ├── templates/          # Flask HTML templates
 ├── train_model.py      # Model training script
 └── requirements.txt    # Python dependencies
