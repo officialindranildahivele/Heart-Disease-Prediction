@@ -79,6 +79,18 @@ python train_model.py
 ```
 
 This writes updated model artifacts under `models/`. Retraining is optional; the committed model and scaler are used for normal app startup.
+The training script selects its classification threshold using a validation split and reports final metrics on a separate, untouched test split.
+
+## Tests
+
+Install pytest and run the focused training-helper tests:
+
+```bash
+python -m pip install pytest
+python -m pytest -q
+```
+
+GitHub Actions runs this test suite on pushes and pull requests.
 
 ## Project structure
 
