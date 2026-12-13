@@ -2,7 +2,9 @@
 
 from database import init_db, fix_database
 from flask import Flask, render_template, request, redirect, session, send_file, jsonify
+from werkzeug.security import check_password_hash, generate_password_hash
 import numpy as np
+import os
 import sqlite3
 import io
 import pickle
@@ -26,7 +28,11 @@ from reportlab.lib import colors
 # APP CONFIG
 # ======================================================
 app = Flask(__name__)
-app.secret_key = "secret123"
+app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY")
+if not app.config["SECRET_KEY"]:
+    raise RuntimeError(
+        "Set the FLASK_SECRET_KEY environment variable before starting the app."
+    )
 
 init_db()
 fix_database()
@@ -109,14 +115,13 @@ def login():
         cur = conn.cursor()
 
         cur.execute(
-            "SELECT * FROM users WHERE username=? AND password=?",
-            (username, password)
+            "SELECT password FROM users WHERE username=?",
+            (username,)
         )
-
         user = cur.fetchone()
         conn.close()
 
-        if user:
+        if user and check_password_hash(user[0], password):
             session["user"] = username
             return redirect("/home")
 
@@ -145,13 +150,13 @@ def register():
         try:
             cur.execute(
                 "INSERT INTO users(username,password) VALUES(?,?)",
-                (username, password)
+                (username, generate_password_hash(password))
             )
             conn.commit()
             conn.close()
             return redirect("/")
 
-        except:
+        except sqlite3.IntegrityError:
             conn.close()
             return render_template(
                 "register.html",
@@ -560,4 +565,4 @@ def logout():
 # RUN
 # ======================================================
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")

@@ -1,5 +1,7 @@
 import sqlite3
 
+from werkzeug.security import generate_password_hash
+
 
 def init_db():
     conn = sqlite3.connect("patients.db")
@@ -73,6 +75,16 @@ def fix_database():
         if col not in existing:
             cursor.execute(
                 f"ALTER TABLE predictions ADD COLUMN {col} {col_type}"
+            )
+
+    cursor.execute("SELECT id, password FROM users")
+    for user_id, password in cursor.fetchall():
+        if password is not None and not password.startswith(
+            ("scrypt:", "pbkdf2:")
+        ):
+            cursor.execute(
+                "UPDATE users SET password=? WHERE id=?",
+                (generate_password_hash(password), user_id)
             )
 
     conn.commit()

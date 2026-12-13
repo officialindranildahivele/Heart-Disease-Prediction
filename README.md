@@ -53,10 +53,11 @@ Install the dependencies and start the app from the repository root:
 ```bash
 python -m pip install --upgrade pip
 pip install -r requirements.txt
+export FLASK_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
 python app.py
 ```
 
-Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser. The app creates `patients.db` and its tables on startup. The trained model and scaler are stored in `models/`.
+Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser. The app creates `patients.db` and its tables on startup. The trained model and scaler are stored in `models/`. Set a stable, private `FLASK_SECRET_KEY` in your deployment environment; do not commit it.
 
 ## Model and input data
 
@@ -85,10 +86,10 @@ Latest deterministic retraining (seed 8; 303 rows; 61 held-out test rows) achiev
 
 ## Tests
 
-Install pytest and run the focused training-helper tests:
+Install Flask and pytest, then run the test suite:
 
 ```bash
-python -m pip install pytest
+python -m pip install Flask pytest
 python -m pytest -q
 ```
 
@@ -109,13 +110,12 @@ GitHub Actions runs this test suite on pushes and pull requests.
 
 ## Security and deployment
 
-This repository is an educational prototype, not a production-ready medical service. Before deploying or handling real or sensitive data:
+This repository is an educational prototype, not a production-ready medical service. It requires `FLASK_SECRET_KEY` from the environment, stores passwords as salted Werkzeug hashes, and hashes existing plaintext passwords during database startup migration. Before deploying or handling real or sensitive data:
 
-- Replace the hard-coded Flask session secret in `app.py` with a strong secret loaded from a secure environment variable.
-- Add proper password hashing, HTTPS, secure cookie settings, input validation, and production server configuration.
+- Configure HTTPS, secure cookie settings, input validation, and a production server.
 - Review consent, privacy, retention, and access controls for uploaded PDFs and stored health information.
-- Do not run Flask's development server with debug mode enabled in production.
+- Flask debug mode is off by default; do not enable it in production.
 
 ## License
 
-No license is currently specified. Unless a license is added, standard copyright restrictions apply.
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
