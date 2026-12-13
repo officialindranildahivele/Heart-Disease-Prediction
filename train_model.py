@@ -1,5 +1,5 @@
 # train_model.py
-# Use seed 6 directly
+# Keep training runs reproducible.
 
 import pandas as pd
 import numpy as np
@@ -45,8 +45,8 @@ print(f"\n✓ USING SEED {chosen_seed} DIRECTLY\n")
 
 seed = chosen_seed
 
-np.random.seed(seed)
-tf.random.set_seed(seed)
+tf.keras.utils.set_random_seed(seed)
+tf.config.experimental.enable_op_determinism()
 
 X_train_val, X_test, y_train_val, y_test = train_test_split(
     X,
@@ -153,6 +153,10 @@ model.save("models/heart_model.h5")
 with open("models/scaler.pkl", "wb") as f:
     pickle.dump(scaler, f)
 
+with open("models/prediction_threshold.txt", "w", encoding="utf-8") as f:
+    f.write(f"{best_th:.2f}\n")
+
 print("\n✓ Saved:")
 print("  - models/heart_model.h5")
 print("  - models/scaler.pkl")
+print("  - models/prediction_threshold.txt")
